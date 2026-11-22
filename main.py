@@ -4,31 +4,40 @@ from ai_player import AIPlayer
 def print_board(board):
     print("  a b c d e f g h")
     for r in range(8):
-        print(8-r, end=' ')
+        print(8 - r, end=' ')
         for c in range(8):
             print(board.board[r][c], end=' ')
         print()
     print()
 
 def parse_move(user_input, board):
-    # Convert "e2e4" -> Move object
-    if len(user_input) < 4: return None
-    col_map = {'a':0,'b':1,'c':2,'d':3,'e':4,'f':5,'g':6,'h':7}
-    try:
-        fr = (8-int(user_input[1]), col_map[user_input[0].lower()])
-        to = (8-int(user_input[3]), col_map[user_input[2].lower()])
-    except:
+    # Convert "e2e4" or "e7e8q" -> Move object
+    user_input = user_input.strip().lower()
+    if len(user_input) < 4:
         return None
-    for m in board.get_legal_moves():
-        if m.fr==fr and m.to==to:
-            return m
+    col_map = {'a': 0, 'b': 1, 'c': 2, 'd': 3, 'e': 4, 'f': 5, 'g': 6, 'h': 7}
+    try:
+        fr = (8 - int(user_input[1]), col_map[user_input[0]])
+        to = (8 - int(user_input[3]), col_map[user_input[2]])
+        promo = user_input[4].upper() if len(user_input) > 4 else None
+    except Exception:
+        return None
+
+    legal_moves = board.get_legal_moves()
+    for m in legal_moves:
+        if m.fr == fr and m.to == to:
+            if promo:
+                if m.promotion and m.promotion.upper() == promo:
+                    return m
+            else:
+                return m
     return None
 
 def main():
     board = Board()
     ai = AIPlayer(depth=3)
 
-    print("Welcome to Chess Engine (Minimax + Alpha-Beta)")
+    print("Welcome to Chess Engine (Optimized Alpha-Beta + Transposition Tables)")
     print("You are White, AI is Black.")
 
     while True:
@@ -48,12 +57,12 @@ def main():
                 continue
         else:
             print("AI is thinking...")
-            _, ai_move = ai.minimax(board, ai.depth, -float('inf'), float('inf'), False)
+            ai_move = ai.get_best_move(board)
             if ai_move is None:
                 print("Game over!")
                 break
             board.push_move(ai_move)
-            print(f"AI plays: {chr(ai_move.fr[1]+97)}{8-ai_move.fr[0]}{chr(ai_move.to[1]+97)}{8-ai_move.to[0]}")
+            print(f"AI plays: {chr(ai_move.fr[1] + 97)}{8 - ai_move.fr[0]}{chr(ai_move.to[1] + 97)}{8 - ai_move.to[0]}")
 
         # Check for game end
         if board.is_checkmate('w' if board.white_to_move else 'b'):
